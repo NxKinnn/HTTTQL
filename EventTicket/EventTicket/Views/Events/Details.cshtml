@@ -1,0 +1,123 @@
+@model EventDetailViewModel
+
+@{
+    ViewData["Title"] = Model.Event.TenSuKien;
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-calendar-event"></i> @Model.Event.TenSuKien
+    </h1>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Thông Tin Sự Kiện</h5>
+            </div>
+            <div class="card-body">
+                <p class="lead">@Model.Event.MoTa</p>
+                <table class="table table-bordered mt-3">
+                    <tr>
+                        <td class="fw-bold bg-light" style="width: 30%;">Địa Điểm:</td>
+                        <td><strong>@(Model.Location?.TenDiaDiem ?? "N/A")</strong> - @(Model.Location?.DiaChi ?? "")</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold bg-light">Sức Chứa Địa Điểm:</td>
+                        <td>@(Model.Location?.SucChua.ToString("N0") ?? "0") người</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold bg-light">Thời Gian Bắt Đầu:</td>
+                        <td>@Model.Event.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold bg-light">Thời Gian Kết Thúc:</td>
+                        <td>@Model.Event.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold bg-light">Trạng Thái:</td>
+                        <td><span class="badge bg-success px-3 py-2">@Model.Event.TrangThai</span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-lightning-charge"></i> Hành Động</h5>
+            </div>
+            <div class="card-body text-center p-4">
+                <a href="@Url.Action("Index", "Booking", new { eventId = Model.Event.MaSuKien })" class="btn btn-success btn-lg w-100 mb-3 shadow">
+                    <i class="bi bi-cart-check"></i> Đặt Vé Ngay
+                </a>
+                <a href="@Url.Action("Index", "Events")" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> Quay Lại Danh Sách
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ticket Types -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">Hạng Vé Khả Dụng</h5>
+    </div>
+    <div class="card-body">
+        @if (Model.TicketTypes == null || Model.TicketTypes.Count == 0)
+        {
+            <div class="alert alert-info mb-0">
+                <i class="bi bi-info-circle"></i> Không có hạng vé nào cho sự kiện này.
+            </div>
+        }
+        else
+        {
+            <div class="row">
+                @foreach (var ticket in Model.TicketTypes)
+                {
+                    int remaining = ticket.SoLuongGioiHan - ticket.SoLuongDaBan;
+                    double percentage = ticket.SoLuongGioiHan > 0 ? (ticket.SoLuongDaBan * 100.0 / ticket.SoLuongGioiHan) : 0;
+
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card border bg-light h-100">
+                            <div class="card-body d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h5 class="card-title fw-bold text-primary mb-0">@ticket.TenHangVe</h5>
+                                        <span class="badge bg-info">@ticket.GiaVe.ToString("N0")₫</span>
+                                    </div>
+                                    <p class="text-muted small">@ticket.MoTa</p>
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block">Tổng số lượng: <strong>@ticket.SoLuongGioiHan</strong></small>
+                                        <small class="text-muted d-block">Đã bán: <strong>@ticket.SoLuongDaBan</strong></small>
+                                        <small class="text-success d-block fw-bold">Còn lại: <strong>@remaining</strong></small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="progress" style="height: 10px;">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: @percentage%"></div>
+                                        </div>
+                                        <small class="text-muted" style="font-size: 11px;">@percentage.ToString("F1")% đã được bán</small>
+                                    </div>
+                                </div>
+                                @if (remaining > 0)
+                                {
+                                    <a href="@Url.Action("Index", "Booking", new { eventId = Model.Event.MaSuKien })" class="btn btn-primary w-100 mt-2">
+                                        <i class="bi bi-cart-check"></i> Chọn Hạng Vé Này
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary w-100 mt-2" disabled>
+                                        <i class="bi bi-x-circle"></i> Hết Vé
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

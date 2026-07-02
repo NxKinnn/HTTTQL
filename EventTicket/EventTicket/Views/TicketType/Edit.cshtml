@@ -1,0 +1,77 @@
+@model HangVe
+
+@{
+    ViewData["Title"] = "Sửa Hạng Vé";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-pencil"></i> Sửa Hạng Vé
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <form method="post">
+                    <input type="hidden" name="MaHangVe" value="@Model.MaHangVe">
+                    <input type="hidden" name="SoLuongDaBan" value="@Model.SoLuongDaBan">
+
+                    <div class="mb-3">
+                        <label for="MaSuKien" class="form-label fw-bold">Sự Kiện</label>
+                        <input type="text" class="form-control" value="@Model.MaSuKienNavigation?.TenSuKien" disabled>
+                        <input type="hidden" name="MaSuKien" value="@Model.MaSuKien">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="TenHangVe" class="form-label fw-bold">Tên Hạng Vé <span class="text-danger">*</span></label>
+                        <input type="text" id="TenHangVe" name="TenHangVe" class="form-control" value="@Model.TenHangVe" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="GiaVe" class="form-label fw-bold">Giá Vé (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" id="GiaVe" name="GiaVe" class="form-control" step="1000" min="0" value="@Model.GiaVe" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="SoLuongGioiHan" class="form-label fw-bold">Số Lượng Giới Hạn <span class="text-danger">*</span></label>
+                            <input type="number" id="SoLuongGioiHan" name="SoLuongGioiHan" class="form-control" min="1" value="@Model.SoLuongGioiHan" required>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <small><i class="bi bi-info-circle"></i> Số lượng đã bán: <strong class="fs-6">@Model.SoLuongDaBan</strong></small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="ThoiGianMoBan" class="form-label fw-bold">Thời Gian Mở Bán <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="ThoiGianMoBan" name="ThoiGianMoBan" class="form-control" 
+                                   value="@(Model.ThoiGianMoBan?.ToString("yyyy-MM-ddTHH:mm") ?? "")" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="ThoiGianKetThucBan" class="form-label fw-bold">Thời Gian Kết Thúc Bán <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="ThoiGianKetThucBan" name="ThoiGianKetThucBan" class="form-control"
+                                   value="@(Model.ThoiGianKetThucBan?.ToString("yyyy-MM-ddTHH:mm") ?? "")" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="MoTa" class="form-label fw-bold">Mô Tả</label>
+                        <textarea id="MoTa" name="MoTa" class="form-control" rows="3">@Model.MoTa</textarea>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="@Url.Action("Index", "TicketType")" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Quay Lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> Lưu Thay Đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

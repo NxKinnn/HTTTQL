@@ -1,0 +1,57 @@
+@model List<SuKien>
+
+@{
+    ViewData["Title"] = "Danh Sách Sự Kiện";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-calendar-event"></i> Danh Sách Sự Kiện
+    </h1>
+</div>
+
+@if (Model == null || Model.Count == 0)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Không có sự kiện nào.
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var evt in Model)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">@evt.TenSuKien</h5>
+                        <span class="badge bg-light text-primary">@evt.TrangThai</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text text-muted" style="min-height: 48px;">@(string.IsNullOrEmpty(evt.MoTa) ? "Không có mô tả" : evt.MoTa)</p>
+                        <div class="mb-3">
+                            <small class="text-dark d-block mb-1">
+                                <i class="bi bi-geo-alt text-danger"></i> <strong>@(evt.MaDiaDiemNavigation?.TenDiaDiem ?? "Chưa rõ địa điểm")</strong>
+                                <br />
+                                <span class="text-muted ms-3">@(evt.MaDiaDiemNavigation?.DiaChi ?? "")</span>
+                            </small>
+                            <small class="text-dark d-block">
+                                <i class="bi bi-calendar text-primary"></i> <strong>Thời gian:</strong>
+                                <br />
+                                <span class="ms-3">@evt.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm")</span>
+                            </small>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light border-0 d-flex justify-content-between">
+                        <a href="@Url.Action("Details", "Events", new { id = evt.MaSuKien })" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i> Chi Tiết
+                        </a>
+                        <a href="@Url.Action("Index", "Booking", new { eventId = evt.MaSuKien })" class="btn btn-sm btn-success">
+                            <i class="bi bi-cart-check"></i> Đặt Vé Ngay
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

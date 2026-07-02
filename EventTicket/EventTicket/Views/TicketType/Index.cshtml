@@ -1,0 +1,119 @@
+@model TicketTypeIndexViewModel
+
+@{
+    ViewData["Title"] = "Quản Lý Hạng Vé";
+}
+
+<div class="page-header mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h2">
+            <i class="bi bi-tags"></i> Quản Lý Hạng Vé
+        </h1>
+        <a href="@Url.Action("Create", "TicketType", new { eventId = Model.SelectedEventId })" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Thêm Hạng Vé
+        </a>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-center">
+            <div class="col-md-6">
+                <label for="eventId" class="form-label fw-bold">Lọc theo Sự Kiện</label>
+                <select id="eventId" name="eventId" class="form-select" onchange="this.form.submit()">
+                    <option value="0">-- Tất cả sự kiện --</option>
+                    @if (Model.Events != null)
+                    {
+                        @foreach (var evt in Model.Events)
+                        {
+                            var isSelected = Model.SelectedEventId == evt.MaSuKien;
+                            <option value="@evt.MaSuKien" selected="@isSelected">
+                                @evt.TenSuKien
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.TicketTypes == null || Model.TicketTypes.Count == 0)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Không có hạng vé nào.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Tên Hạng Vé</th>
+                            <th>Sự Kiện</th>
+                            <th>Giá Vé</th>
+                            <th>Số Lượng</th>
+                            <th>Đã Bán</th>
+                            <th>Còn Lại</th>
+                            <th>Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ticket in Model.TicketTypes)
+                        {
+                            int remaining = ticket.SoLuongGioiHan - ticket.SoLuongDaBan;
+                            <tr>
+                                <td class="fw-bold text-primary">@ticket.TenHangVe</td>
+                                <td>@(ticket.MaSuKienNavigation?.TenSuKien ?? "N/A")</td>
+                                <td><strong class="text-success">@ticket.GiaVe.ToString("N0")₫</strong></td>
+                                <td>@ticket.SoLuongGioiHan</td>
+                                <td><span class="badge bg-info">@ticket.SoLuongDaBan</span></td>
+                                <td><span class="badge @(remaining > 0 ? "bg-success" : "bg-danger")">@remaining</span></td>
+                                <td>
+                                    <a href="@Url.Action("Edit", "TicketType", new { id = ticket.MaHangVe })" class="btn btn-sm btn-outline-warning">
+                                        <i class="bi bi-pencil"></i> Sửa
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteTicketType(@ticket.MaHangVe)">
+                                        <i class="bi bi-trash"></i> Xóa
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function deleteTicketType(ticketTypeId) {
+            if (!confirm('Bạn chắc chắn muốn xóa hạng vé này?')) {
+                return;
+            }
+
+            fetch('/TicketType/Delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `id=${ticketTypeId}`
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Lỗi: ' + data.message);
+                    }
+                })
+                .catch(error => alert('Lỗi: ' + error));
+        }
+    </script>
+}

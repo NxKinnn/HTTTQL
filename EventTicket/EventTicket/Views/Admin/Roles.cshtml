@@ -1,0 +1,49 @@
+@model List<VaiTro>
+
+@{
+    ViewData["Title"] = "Quản Lý Vai Trò";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-shield-lock"></i> Quản Lý Vai Trò Hệ Thống
+    </h1>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Danh Sách Vai Trò Nghiệp Vụ</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Mã VT</th>
+                        <th>Tên Vai Trò</th>
+                        <th>Mô Tả Nghiệp Vụ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Count > 0)
+                    {
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td><span class="badge bg-primary">@r.MaVaiTro</span></td>
+                                <td class="fw-bold text-primary">@r.TenVaiTro</td>
+                                <td>@r.MoTa</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">Không có dữ liệu</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

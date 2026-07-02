@@ -1,0 +1,63 @@
+@model List<SuKien>
+
+@{
+    ViewData["Title"] = "Quản Lý Toàn Bộ Sự Kiện";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-calendar-range"></i> Toàn Bộ Sự Kiện Hệ Thống
+    </h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên Sự Kiện</th>
+                        <th>Đơn Vị Tổ Chức</th>
+                        <th>Địa Điểm</th>
+                        <th>Thời Gian</th>
+                        <th>Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Count > 0)
+                    {
+                        @foreach (var evt in Model)
+                        {
+                            <tr>
+                                <td>@evt.MaSuKien</td>
+                                <td class="fw-bold text-primary">@evt.TenSuKien</td>
+                                <td>@(evt.DonViToChucNavigation?.TenToChuc ?? evt.DonViToChucNavigation?.HoTen ?? "N/A")</td>
+                                <td>@evt.MaDiaDiemNavigation?.TenDiaDiem</td>
+                                <td>
+                                    <small>@evt.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm")</small>
+                                </td>
+                                <td>
+                                    @if (evt.TrangThai == "Mở bán")
+                                    {
+                                        <span class="badge bg-success">@evt.TrangThai</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@evt.TrangThai</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">Chưa có sự kiện nào trong hệ thống</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

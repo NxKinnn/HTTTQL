@@ -1,0 +1,95 @@
+@model List<SuKien>
+
+@{
+    ViewData["Title"] = "Quản Lý Sự Kiện";
+}
+
+<div class="page-header mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h2">
+            <i class="bi bi-gear"></i> Quản Lý Sự Kiện
+        </h1>
+        <a href="@Url.Action("Create", "EventManagement")" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Thêm Sự Kiện
+        </a>
+    </div>
+</div>
+
+@if (Model == null || Model.Count == 0)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Bạn chưa có sự kiện nào.
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Tên Sự Kiện</th>
+                            <th>Địa Điểm</th>
+                            <th>Thời Gian</th>
+                            <th>Trạng Thái</th>
+                            <th>Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var evt in Model)
+                        {
+                            <tr>
+                                <td>@evt.TenSuKien</td>
+                                <td>@evt.MaDiaDiemNavigation?.TenDiaDiem</td>
+                                <td>@evt.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") - @evt.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><span class="badge bg-success">@evt.TrangThai</span></td>
+                                <td>
+                                    <a href="@Url.Action("Edit", "EventManagement", new { id = evt.MaSuKien })" class="btn btn-sm btn-warning">
+                                        <i class="bi bi-pencil"></i> Sửa
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="deleteEvent(@evt.MaSuKien)">
+                                        <i class="bi bi-trash"></i> Xóa
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function deleteEvent(eventId, forceDelete = false) {
+            let msg = forceDelete ? 'Sự kiện này đã có đơn hàng/vé/thanh toán. Xóa hẳn sẽ xóa toàn bộ dữ liệu liên quan. Bạn chắc chắn muốn xóa?' : 'Bạn chắc chắn muốn xóa sự kiện này?';
+            if (!confirm(msg)) {
+                return;
+            }
+
+            fetch('/EventManagement/Delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `id=${eventId}&forceDelete=${forceDelete}`
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else if (data.requireForceConfirm) {
+                        if (confirm(data.message)) {
+                            deleteEvent(eventId, true);
+                        }
+                    } else {
+                        alert('Lỗi: ' + data.message);
+                    }
+                })
+                .catch(error => alert('Lỗi: ' + error));
+        }
+    </script>
+}

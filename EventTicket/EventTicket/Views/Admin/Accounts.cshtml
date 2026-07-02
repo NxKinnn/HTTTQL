@@ -1,0 +1,101 @@
+@model AdminAccountsViewModel
+
+@{
+    ViewData["Title"] = "Quản Lý Tài Khoản";
+}
+
+<div class="page-header mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h2">
+            <i class="bi bi-people"></i> Quản Lý Tài Khoản
+        </h1>
+        <a href="@Url.Action("CreateAccount", "Admin")" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i> Thêm Tài Khoản
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Họ và Tên</th>
+                        <th>Email / Tên ĐN</th>
+                        <th>Vai Trò</th>
+                        <th>Tổ Chức</th>
+                        <th>Trạng Thái</th>
+                        <th>Hành Động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Accounts != null && Model.Accounts.Count > 0)
+                    {
+                        @foreach (var acc in Model.Accounts)
+                        {
+                            <tr>
+                                <td>@acc.MaTaiKhoan</td>
+                                <td class="fw-bold">@acc.HoTen</td>
+                                <td>
+                                    <div>@acc.Email</div>
+                                    <small class="text-muted">@@@acc.TenDangNhap</small>
+                                </td>
+                                <td><span class="badge bg-info">@acc.VaiTroNavigation?.TenVaiTro</span></td>
+                                <td>@(string.IsNullOrEmpty(acc.TenToChuc) ? "-" : acc.TenToChuc)</td>
+                                <td>
+                                    @if (acc.TrangThai == "Hoạt động")
+                                    {
+                                        <span class="badge bg-success" id="status-@acc.MaTaiKhoan">@acc.TrangThai</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger" id="status-@acc.MaTaiKhoan">@acc.TrangThai</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (acc.MaTaiKhoan != 1) // Không khóa account admin chính
+                                    {
+                                        <button class="btn btn-sm btn-outline-warning" onclick="toggleStatus(@acc.MaTaiKhoan)">
+                                            <i class="bi bi-lock"></i> Khóa/Mở
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">Không có dữ liệu</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleStatus(id) {
+            if (!confirm('Bạn có chắc muốn thay đổi trạng thái tài khoản này?')) return;
+
+            fetch('/Admin/ToggleStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${id}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+    </script>
+}

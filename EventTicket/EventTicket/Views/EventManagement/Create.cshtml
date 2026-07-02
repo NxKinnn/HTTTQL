@@ -1,0 +1,98 @@
+@model SuKien
+
+@{
+    ViewData["Title"] = "Thêm Sự Kiện";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-plus-lg"></i> Thêm Sự Kiện Mới
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="TenSuKien" class="form-label">Tên Sự Kiện <span class="text-danger">*</span></label>
+                        <input type="text" id="TenSuKien" name="TenSuKien" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="MoTa" class="form-label">Mô Tả</label>
+                        <textarea id="MoTa" name="MoTa" class="form-control" rows="4"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="MaDiaDiem" class="form-label">Địa Điểm <span class="text-danger">*</span></label>
+                        <select id="MaDiaDiem" name="MaDiaDiem" class="form-select" required>
+                            <option value="">-- Chọn địa điểm --</option>
+                            @foreach (var location in ViewBag.Locations)
+                            {
+                                <option value="@location.MaDiaDiem">@location.TenDiaDiem - @location.DiaChi</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="ThoiGianBatDau" class="form-label">Thời Gian Bắt Đầu <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="ThoiGianBatDau" name="ThoiGianBatDau" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="ThoiGianKetThuc" class="form-label">Thời Gian Kết Thúc <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="ThoiGianKetThuc" name="ThoiGianKetThuc" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><i class="bi bi-grid-3x3-gap"></i> Cấu Hình Sơ Đồ Ghế</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="SoGheVip" class="form-label">Số Ghế VIP (Mức 1 - dãy A) <span class="text-danger">*</span></label>
+                            <input type="number" id="SoGheVip" name="SoGheVip" class="form-control" min="1" value="10" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="SoGheCouple" class="form-label">Số Ghế Couple (Mức 2 - dãy C) <span class="text-danger">*</span></label>
+                            <input type="number" id="SoGheCouple" name="SoGheCouple" class="form-control" min="1" value="10" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="SoGheStandard" class="form-label">Số Ghế Standard (Mức 3 - dãy B) <span class="text-danger">*</span></label>
+                            <input type="number" id="SoGheStandard" name="SoGheStandard" class="form-control" min="1" value="20" required>
+                        </div>
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><i class="bi bi-tags"></i> Cấu Hình Hạng Vé & Giá Vé (VNĐ)</h5>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="GiaVip" class="form-label">Giá VIP <span class="text-danger">*</span></label>
+                            <input type="number" id="GiaVip" name="GiaVip" class="form-control" step="1000" min="0" value="500000" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="GiaCouple" class="form-label">Giá Couple <span class="text-danger">*</span></label>
+                            <input type="number" id="GiaCouple" name="GiaCouple" class="form-control" step="1000" min="0" value="400000" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="GiaEarlyBird" class="form-label">Giá Early Bird <span class="text-danger">*</span></label>
+                            <input type="number" id="GiaEarlyBird" name="GiaEarlyBird" class="form-control" step="1000" min="0" value="200000" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="GiaStandard" class="form-label">Giá Standard <span class="text-danger">*</span></label>
+                            <input type="number" id="GiaStandard" name="GiaStandard" class="form-control" step="1000" min="0" value="300000" required>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="@Url.Action("Index", "EventManagement")" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Quay Lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> Thêm Sự Kiện
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

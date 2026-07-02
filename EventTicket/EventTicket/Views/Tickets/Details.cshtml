@@ -1,0 +1,136 @@
+@model EventTicket.Models.VeCuaKhachHang
+
+@{
+    ViewData["Title"] = "Chi Tiết Vé";
+    var eventName = !string.IsNullOrEmpty(Model.TenSuKien) ? Model.TenSuKien : "Sự Kiện Chưa Xác Định";
+    var startTime = Model.ThoiGianBatDau != DateTime.MinValue ? Model.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") : Model.NgayDat.ToString("dd/MM/yyyy HH:mm");
+}
+
+<style>
+    .qr-code-large {
+        width: 240px;
+        height: 240px;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto;
+        padding: 10px;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .ticket-detail-card {
+        border-radius: 12px;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        border: none;
+    }
+    .ticket-header {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 24px;
+    }
+</style>
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-ticket-detailed-fill text-primary"></i> Chi Tiết Vé #@Model.MaVe
+    </h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card ticket-detail-card mb-4">
+            <div class="ticket-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="mb-1 fw-bold">@eventName</h3>
+                    <p class="mb-0 opacity-75"><i class="bi bi-clock-history"></i> Thời gian: @startTime</p>
+                </div>
+                <div>
+                    <span class="badge bg-light text-dark fs-6 px-3 py-2">@Model.TrangThaiVe</span>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <h5 class="text-muted border-bottom pb-2 mb-3"><i class="bi bi-info-circle"></i> Thông Tin Sự Kiện & Vị Trí</h5>
+                        <p class="mb-2"><strong>Địa điểm:</strong> @(!string.IsNullOrEmpty(Model.TenDiaDiem) ? Model.TenDiaDiem : "Chưa cập nhật")</p>
+                        @if (!string.IsNullOrEmpty(Model.DiaChi))
+                        {
+                            <p class="mb-2 text-muted"><small><i class="bi bi-geo-alt"></i> @Model.DiaChi</small></p>
+                        }
+                        <p class="mb-2"><strong>Khu vực:</strong> <span class="badge bg-primary fs-6">@(!string.IsNullOrEmpty(Model.TenKhuVuc) ? Model.TenKhuVuc : "Tiêu chuẩn")</span></p>
+                        <p class="mb-2"><strong>Số ghế:</strong> <span class="badge bg-success fs-6">@(!string.IsNullOrEmpty(Model.SoGhe) ? Model.SoGhe : "Tự do")</span></p>
+                        <p class="mb-2"><strong>Hạng vé:</strong> <span class="badge bg-info text-dark fs-6">@Model.TenHangVe</span></p>
+                        <p class="mb-0"><strong>Giá vé:</strong> <span class="text-danger fw-bold fs-5">@Model.GiaVe.ToString("N0") VNĐ</span></p>
+                    </div>
+
+                    <div class="col-md-6 text-center border-start-md">
+                        <h5 class="text-muted border-bottom pb-2 mb-3"><i class="bi bi-qr-code"></i> Mã QR Vào Cửa</h5>
+                        @if (!string.IsNullOrEmpty(Model.QrImageBase64))
+                        {
+                            <img src="data:image/png;base64,@Model.QrImageBase64" alt="QR Code" class="qr-code-large mb-2" />
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning">Không tạo được ảnh QR</div>
+                        }
+                        <p class="font-monospace text-muted mb-0"><strong>Mã QR Text:</strong> @Model.MaQR</p>
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="row text-muted" style="font-size: 0.9rem;">
+                    <div class="col-md-6">
+                        <p class="mb-1"><i class="bi bi-calendar-check"></i> <strong>Ngày phát hành vé:</strong> @Model.NgayPhatHanh.ToString("dd/MM/yyyy HH:mm:ss")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-1"><i class="bi bi-cart"></i> <strong>Ngày đặt hàng:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm:ss")</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center">
+                <a asp-action="MyTickets" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Quay Lại Vé Của Tôi
+                </a>
+                @if (Model.TrangThaiVe == "Chưa sử dụng")
+                {
+                    <button type="button" class="btn btn-danger" onclick="cancelTicket(@Model.MaVe)">
+                        <i class="bi bi-x-circle"></i> Hủy Vé
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function cancelTicket(ticketId) {
+            if (!confirm('Bạn có chắc chắn muốn hủy vé này không? Thao tác không thể hoàn tác.')) {
+                return;
+            }
+
+            fetch(`/Tickets/CancelTicket`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `id=${ticketId}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    window.location.href = '@Url.Action("MyTickets", "Tickets")';
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(error => alert('Lỗi: ' + error));
+        }
+    </script>
+}

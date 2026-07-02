@@ -1,0 +1,76 @@
+@model TaiKhoan
+
+@{
+    ViewData["Title"] = "Thêm Tài Khoản Mới";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-person-plus"></i> Thêm Tài Khoản Mới
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Vai Trò <span class="text-danger">*</span></label>
+                        <select name="MaVaiTro" class="form-select" required>
+                            <option value="">-- Chọn vai trò --</option>
+                            @if (ViewBag.Roles != null)
+                            {
+                                @foreach (var role in ViewBag.Roles)
+                                {
+                                    <option value="@role.MaVaiTro">@role.TenVaiTro</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Họ và Tên <span class="text-danger">*</span></label>
+                        <input type="text" name="HoTen" class="form-control" required placeholder="Nguyễn Văn A">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="Email" class="form-control" required placeholder="email@example.com">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tên Đăng Nhập</label>
+                            <input type="text" name="TenDangNhap" class="form-control" placeholder="Để trống sẽ tự tạo từ email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Mật Khẩu</label>
+                            <input type="password" name="MatKhau" class="form-control" placeholder="Mặc định: 123456">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tên Tổ Chức (nếu là Đơn vị tổ chức)</label>
+                            <input type="text" name="TenToChuc" class="form-control" placeholder="Tên công ty / ban tổ chức">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Số Điện Thoại</label>
+                            <input type="text" name="SoDienThoai" class="form-control" placeholder="09xxxxxxxx">
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="@Url.Action("Accounts", "Admin")" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Quay Lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> Tạo Tài Khoản
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

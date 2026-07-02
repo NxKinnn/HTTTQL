@@ -1,0 +1,206 @@
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var session = HttpContextAccessor.HttpContext?.Session;
+    var maTaiKhoan = session?.GetInt32("MaTaiKhoan");
+    var hoTen = session?.GetString("HoTen");
+    var tenVaiTro = session?.GetString("TenVaiTro") ?? "";
+
+    bool isLoggedIn = maTaiKhoan.HasValue;
+    bool isKhachHang = tenVaiTro == "Khách hàng";
+    bool isToChuc = tenVaiTro == "Đơn vị tổ chức";
+    bool isSoatVe = tenVaiTro == "Nhân viên soát vé";
+    bool isAdmin = tenVaiTro == "Quản trị viên";
+
+    string badgeClass = tenVaiTro switch
+    {
+        "Quản trị viên" => "bg-danger",
+        "Đơn vị tổ chức" => "bg-warning text-dark",
+        "Nhân viên soát vé" => "bg-success",
+        _ => "bg-info"
+    };
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hệ thống Quản lý Vé Sự kiện</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="wrapper d-flex">
+        <!-- Sidebar -->
+        <aside class="sidebar bg-dark text-white" style="width: 260px; min-height: 100vh; position: fixed; overflow-y: auto;">
+            <div class="sidebar-header p-3 border-bottom">
+                <h5 class="mb-0">
+                    <i class="bi bi-ticket-perforated"></i> Event Ticketing
+                </h5>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="nav flex-column p-2">
+                    <li class="nav-item">
+                        <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-house"></i> Trang Chủ
+                        </a>
+                    </li>
+
+                    @if (!isLoggedIn || isKhachHang || isAdmin)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Events" asp-action="Index">
+                                <i class="bi bi-calendar-event"></i> Sự Kiện
+                            </a>
+                        </li>
+                    }
+
+                    @if (isKhachHang || isAdmin)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Booking" asp-action="Index">
+                                <i class="bi bi-cart-check"></i> Đặt Vé
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Tickets" asp-action="MyTickets">
+                                <i class="bi bi-ticket"></i> Vé Của Tôi
+                            </a>
+                        </li>
+                    }
+
+                    @if (isSoatVe || isAdmin)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="CheckIn" asp-action="Index">
+                                <i class="bi bi-qr-code"></i> Soát Vé QR
+                            </a>
+                        </li>
+                    }
+
+                    @if (isToChuc || isAdmin)
+                    {
+                        <li class="nav-divider my-2"></li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Dashboard" asp-action="Index">
+                                <i class="bi bi-graph-up"></i> Dashboard MIS
+                            </a>
+                        </li>
+                        <li class="nav-divider my-2"></li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="EventManagement" asp-action="Index">
+                                <i class="bi bi-gear"></i> Quản Lý Sự Kiện
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="TicketType" asp-action="Index">
+                                <i class="bi bi-tags"></i> Quản Lý Hạng Vé
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Seat" asp-action="Index">
+                                <i class="bi bi-chair"></i> Quản Lý Sơ Đồ Ghế
+                            </a>
+                        </li>
+                    }
+
+                    @if (isAdmin)
+                    {
+                        <li class="nav-divider my-2"></li>
+                        <li class="nav-item px-3 py-1 text-muted small text-uppercase">Hệ thống Admin</li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Admin" asp-action="Accounts">
+                                <i class="bi bi-people"></i> Quản Lý Tài Khoản
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Admin" asp-action="Roles">
+                                <i class="bi bi-shield-lock"></i> Quản Lý Vai Trò
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Admin" asp-action="Organizations">
+                                <i class="bi bi-building"></i> Đơn Vị Tổ Chức
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Admin" asp-action="AllEvents">
+                                <i class="bi bi-calendar-range"></i> Toàn Bộ Sự Kiện
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content w-100" style="margin-left: 260px;">
+            <!-- Navbar -->
+            <nav class="navbar navbar-light bg-light border-bottom shadow-sm">
+                <div class="container-fluid">
+                    <span class="navbar-brand mb-0 h5">
+                        <i class="bi bi-calendar2-event"></i> Hệ thống Quản lý và Phân phối Vé Sự kiện trực tuyến
+                    </span>
+                    <div class="d-flex align-items-center">
+                        @if (isLoggedIn)
+                        {
+                            <span class="me-3 text-dark">
+                                Xin chào, <strong>@hoTen</strong> <span class="badge @badgeClass ms-1">@tenVaiTro</span>
+                            </span>
+                            <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-sm me-2">
+                                <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                            </a>
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm">
+                                <i class="bi bi-person-plus"></i> Đăng ký
+                            </a>
+                        }
+                    </div>
+                </div>
+            </nav>
+
+            <main class="main-body">
+                <div class="container-fluid p-4">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @if (TempData["Success"] != null || TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle-fill"></i> @(TempData["Success"] ?? TempData["SuccessMessage"])
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @RenderBody()
+                </div>
+            </main>
+
+            <!-- Footer -->
+            <footer class="footer bg-light border-top mt-5 py-3">
+                <div class="container-fluid text-center">
+                    <small class="text-muted">
+                        &copy; 2026 Hệ thống Quản lý Vé Sự kiện | Powered by ASP.NET Core MVC
+                    </small>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

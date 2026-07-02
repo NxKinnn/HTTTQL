@@ -1,0 +1,168 @@
+@model StatisticsViewModel
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewData["Title"] = "Trang Chủ";
+    var roleName = HttpContextAccessor.HttpContext?.Session.GetString("TenVaiTro") ?? "";
+    var isManagementRole = roleName == "Quản trị viên" || roleName == "Đơn vị tổ chức";
+    var isCustomer = roleName == "Khách hàng" || string.IsNullOrEmpty(roleName);
+    var isCheckInStaff = roleName == "Nhân viên soát vé";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-house"></i> Trang Chủ
+    </h1>
+</div>
+
+<!-- Hero Banner -->
+<div class="card mb-4 border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+    <div class="card-body p-5">
+        <h2 class="card-title display-5 mb-3">
+            <i class="bi bi-ticket-perforated"></i> Hệ thống Quản lý và Phân phối Vé Sự kiện trực tuyến
+        </h2>
+        <p class="card-text lead mb-0">
+            Nền tảng quản lý vé sự kiện toàn diện với hỗ trợ đặt vé trực tuyến, soát vé QR, và báo cáo MIS chi tiết.
+        </p>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <h6 class="text-muted mb-2">Tổng Số Sự Kiện</h6>
+            <h3 class="text-primary">@Model.TotalEvents</h3>
+            <small class="text-muted">
+                <i class="bi bi-calendar-event"></i> sự kiện đang diễn ra
+            </small>
+        </div>
+    </div>
+    @if (isManagementRole)
+    {
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <h6 class="text-muted mb-2">Tổng Số Vé Đã Bán</h6>
+                <h3 class="text-success">@Model.TotalTicketsSold</h3>
+                <small class="text-muted">
+                    <i class="bi bi-ticket"></i> vé đã phân phối
+                </small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <h6 class="text-muted mb-2">Tổng Doanh Thu</h6>
+                <h3 class="text-info">@Model.TotalRevenue.ToString("N0")₫</h3>
+                <small class="text-muted">
+                    <i class="bi bi-cash-coin"></i> từ thanh toán vé
+                </small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <h6 class="text-muted mb-2">Tỷ Lệ Tham Dự</h6>
+                <h3 class="text-warning">@Model.AverageShowUpRate.ToString("F1")%</h3>
+                <small class="text-muted">
+                    <i class="bi bi-percent"></i> khách thực tế tham dự
+                </small>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-lightning-charge"></i> Hành Động Nhanh
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (isCheckInStaff)
+                {
+                    <div class="d-grid gap-3">
+                        <a href="@Url.Action("Index", "CheckIn")" class="btn btn-success btn-lg">
+                            <i class="bi bi-qr-code"></i> Đi tới Cổng Soát Vé QR
+                        </a>
+                        <div class="alert alert-light border mb-0">
+                            <small class="text-muted"><i class="bi bi-info-circle"></i> Nhiệm vụ: Sử dụng thiết bị di động hoặc máy quét để kiểm tra mã QR của khách hàng tại cổng vào sự kiện.</small>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("Index", "Events")" class="btn btn-outline-primary">
+                            <i class="bi bi-calendar-event"></i> Xem Danh Sách Sự Kiện
+                        </a>
+                        <a href="@Url.Action("Index", "Booking")" class="btn btn-outline-success">
+                            <i class="bi bi-cart-check"></i> Đặt Vé Sự Kiện
+                        </a>
+                        <a href="@Url.Action("MyTickets", "Tickets")" class="btn btn-outline-info">
+                            <i class="bi bi-ticket"></i> Xem Vé Của Tôi
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle"></i> Thông Tin
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (isCheckInStaff)
+                {
+                    <h6>Quy Trình Kiểm Soát Vé Vào Cửa:</h6>
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-check-circle text-success"></i> Mở cổng soát vé QR và quét mã trên vé của khách</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Kiểm tra trạng thái vé: Hợp lệ / Đã sử dụng / Hủy</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Cho phép hoặc từ chối khách vào khu vực sự kiện</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Hệ thống tự động ghi nhận lịch sử vào bảng SOATVE</li>
+                    </ul>
+                }
+                else
+                {
+                    <h6>Chức Năng Chính Của Hệ Thống:</h6>
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-check-circle text-success"></i> Quản lý sự kiện và hạng vé</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Bán vé trực tuyến với thanh toán mô phỏng</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Tạo mã QR cho từng vé</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Soát vé qua mã QR</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Báo cáo MIS và phân tích chi tiết</li>
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Featured Events Section -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bi bi-star"></i> Sự Kiện Nổi Bật
+        </h5>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">Truy cập trang <strong>Danh Sách Sự Kiện</strong> để xem tất cả các sự kiện hiện có và đặt vé.</p>
+        <a href="@Url.Action("Index", "Events")" class="btn btn-primary">
+            <i class="bi bi-arrow-right"></i> Xem Danh Sách Sự Kiện
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Refresh statistics every 30 seconds
+        setInterval(function() {
+            location.reload();
+        }, 30000);
+    </script>
+}

@@ -1,0 +1,500 @@
+@model SeatMapViewModel
+
+@{
+    ViewData["Title"] = "Quản Lý Sơ Đồ Ghế";
+    var ticketTypes = ViewBag.TicketTypes as List<HangVe> ?? new List<HangVe>();
+}
+
+<style>
+    .stage-label {
+        max-width: 480px;
+        margin: 0 auto 36px auto;
+        padding: 12px 28px;
+        border-radius: 999px;
+        text-align: center;
+        background: #6c757d;
+        color: white;
+        font-weight: 700;
+        letter-spacing: 2px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .seat-area-card {
+        margin: 0 auto 36px auto;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+</style>
+
+<div class="page-header mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h2">
+            <i class="bi bi-grid-3x3-gap"></i> Quản Lý Sơ Đồ Ghế Ngồi
+        </h1>
+        @if (Model.MaSuKien > 0)
+        {
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addZoneModal">
+                <i class="bi bi-plus-circle"></i> Thêm Khu Vực Ghế
+            </button>
+        }
+    </div>
+</div>
+
+<!-- Event Selector -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-center">
+            <div class="col-md-6">
+                <label for="eventId" class="form-label fw-bold">Chọn Sự Kiện</label>
+                <select id="eventId" name="eventId" class="form-select" onchange="this.form.submit()">
+                    <option value="0">-- Chọn sự kiện để xem sơ đồ ghế --</option>
+                    @if (ViewBag.Events != null)
+                    {
+                        @foreach (var evt in ViewBag.Events)
+                        {
+                            var isSelected = ViewBag.SelectedEventId == evt.MaSuKien;
+                            <option value="@evt.MaSuKien" selected="@isSelected">@evt.TenSuKien</option>
+                        }
+                    }
+                </select>
+            </div>
+            @if (Model.MaSuKien > 0)
+            {
+                <div class="col-md-6 d-flex justify-content-end align-items-end pt-3">
+                    <div class="d-flex gap-3">
+                        <span class="badge bg-success p-2"><i class="bi bi-square-fill"></i> Trống</span>
+                        <span class="badge bg-danger p-2"><i class="bi bi-square-fill"></i> Đã đặt</span>
+                        <span class="badge bg-secondary p-2"><i class="bi bi-square-fill"></i> Khóa</span>
+                    </div>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+@if (Model.MaSuKien == 0)
+{
+    <div class="alert alert-info text-center p-5 shadow-sm">
+        <i class="bi bi-arrow-up-circle fs-1 d-block mb-3 text-primary"></i>
+        <h5>Vui lòng chọn sự kiện từ danh sách phía trên để quản lý sơ đồ ghế</h5>
+    </div>
+}
+else if (Model.Areas == null || Model.Areas.Count == 0)
+{
+    <div class="alert alert-warning text-center p-5 shadow-sm">
+        <i class="bi bi-exclamation-triangle fs-1 d-block mb-3 text-warning"></i>
+        <h5>Sự kiện này chưa có khu vực ghế nào</h5>
+        <p class="text-muted">Hãy bấm nút <strong>"Thêm Khu Vực Ghế"</strong> ở góc trên bên phải để tạo khu vực (ví dụ: VIP, Standard) và hệ thống sẽ tự động tạo sơ đồ ghế.</p>
+        <button class="btn btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#addZoneModal">
+            <i class="bi bi-plus-circle"></i> Thêm Khu Vực Ngay
+        </button>
+    </div>
+}
+else
+{
+    <!-- Sân khấu chính duy nhất cho sự kiện -->
+    <div class="stage-label">
+        <i class="bi bi-tv"></i> SÂN KHẤU / MÀN HÌNH
+    </div>
+
+    <div class="row">
+        @foreach (var area in Model.Areas)
+        {
+            var seats = Model.SeatsByArea.ContainsKey(area.MaKhuVuc) ? Model.SeatsByArea[area.MaKhuVuc] : new List<Ghe>();
+            int emptyCount = seats.Count(s => s.TrangThaiGhe == "Trống");
+            int bookedCount = seats.Count(s => s.TrangThaiGhe == "Đã đặt");
+            int lockedCount = seats.Count(s => s.TrangThaiGhe == "Khóa");
+
+            string levelPrefix = area.TenKhuVuc.Contains("VIP") ? "Mức 1 - " :
+                                 area.TenKhuVuc.Contains("Couple") || area.TenKhuVuc.Contains("Sofa") ? "Mức 2 - " :
+                                 area.TenKhuVuc.Contains("Standard") || area.TenKhuVuc.Contains("Thường") ? "Mức 3 - " : "Mức 4 - ";
+            bool hasTicketType = ticketTypes.Any(t => t.MaKhuVuc == area.MaKhuVuc);
+
+            <div class="col-12 mb-4">
+                <div class="card seat-area-card border-0">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3 px-4">
+                        <div>
+                            <h5 class="mb-0 text-warning fw-bold"><i class="bi bi-layers"></i> @levelPrefix@area.TenKhuVuc</h5>
+                            <small class="text-light opacity-75">@(string.IsNullOrEmpty(area.MoTa) ? "Khu vực ghế ngồi" : area.MoTa) | Tổng: @area.SoLuongGhe ghế</small>
+                        </div>
+                        <div>
+                            <span class="badge bg-success ms-1">Trống: @emptyCount</span>
+                            <span class="badge bg-danger ms-1">Đã đặt: @bookedCount</span>
+                            <span class="badge bg-secondary ms-1">Khóa: @lockedCount</span>
+                        </div>
+                    </div>
+                    <div class="card-body bg-light text-center p-4">
+                        <!-- Toolbar Quản lý khu vực / hàng ghế -->
+                        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3 border-bottom pb-3">
+                            <button class="btn btn-sm btn-outline-primary fw-bold px-3 shadow-sm" onclick="showAddSeatsModal(@area.MaKhuVuc, '@area.TenKhuVuc')">
+                                <i class="bi bi-plus-circle"></i> Thêm ghế
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary fw-bold px-3 shadow-sm" onclick="lockArea(@area.MaKhuVuc, '@area.TenKhuVuc')">
+                                <i class="bi bi-lock-fill"></i> Khóa khu
+                            </button>
+                            <button class="btn btn-sm btn-outline-success fw-bold px-3 shadow-sm" onclick="unlockArea(@area.MaKhuVuc, '@area.TenKhuVuc')">
+                                <i class="bi bi-unlock-fill"></i> Mở khóa khu
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger fw-bold px-3 shadow-sm" onclick="deleteArea(@area.MaKhuVuc, '@area.TenKhuVuc')">
+                                <i class="bi bi-trash-fill"></i> Xóa khu ghế
+                            </button>
+                        </div>
+
+                        @if (!hasTicketType)
+                        {
+                            <div class="alert alert-warning mb-3 text-start shadow-sm">
+                                <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> <strong>Cảnh báo:</strong> Khu vực này chưa có hạng vé, khách hàng chưa thể đặt.
+                            </div>
+                        }
+
+                        <!-- Lưới ghế -->
+                        <div class="d-flex flex-wrap justify-content-center gap-2 p-3 bg-white rounded shadow-sm">
+                            @foreach (var seat in seats)
+                            {
+                                string btnClass = seat.TrangThaiGhe switch
+                                {
+                                    "Đã đặt" => "btn-danger",
+                                    "Khóa" => "btn-secondary",
+                                    _ => "btn-outline-success"
+                                };
+                                <button type="button" class="btn btn-sm @btnClass fw-bold p-2" style="width: 55px; height: 45px; font-size: 12px;"
+                                        onclick="toggleSeatStatus(@seat.MaGhe, '@seat.SoGhe', '@seat.TrangThaiGhe')">
+                                    @seat.SoGhe
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Modal Thêm Khu Vực Ghế -->
+<div class="modal fade" id="addZoneModal" tabindex="-1" aria-labelledby="addZoneModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="addZoneModalLabel"><i class="bi bi-plus-circle"></i> Thêm Khu Vực Ghế Mới</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="addZoneForm">
+                    <input type="hidden" id="modalEventId" value="@Model.MaSuKien" />
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Loại / Mức Khu Vực <span class="text-danger">*</span></label>
+                            <select id="zoneLevel" class="form-select" onchange="onZoneLevelChange()" required>
+                                <option value="Standard">Mức 3 - Standard</option>
+                                <option value="VIP">Mức 1 - VIP</option>
+                                <option value="Couple">Mức 2 - Couple / Sofa</option>
+                                <option value="Khác">Mức 4 - Khác</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Tên Khu Vực <span class="text-danger">*</span></label>
+                            <input type="text" id="zoneName" class="form-control" value="Khu Standard" placeholder="Ví dụ: Khu VIP, Khu Couple..." required />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Số Lượng Ghế <span class="text-danger">*</span></label>
+                            <input type="number" id="zoneSeatCount" class="form-control" value="20" min="1" max="200" required />
+                            <small class="text-muted">Mặc định ghế trạng thái Trống</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Tiền Tố Ghế <span class="text-danger">*</span></label>
+                            <input type="text" id="zonePrefix" class="form-control text-uppercase" value="B" maxlength="2" required />
+                            <small class="text-muted">A (VIP), C (Couple), B (Standard)</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Trạng Thái Mặc Định</label>
+                            <input type="text" class="form-control bg-light" value="Trống" readonly />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Tên Hạng Vé Tương Ứng <span class="text-danger">*</span></label>
+                            <input type="text" id="zoneTicketName" class="form-control" value="Standard" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Giá Vé (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" id="zonePrice" class="form-control" value="300000" step="1000" min="0" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Mô Tả Khu Vực</label>
+                        <textarea id="zoneDesc" class="form-control" rows="2" placeholder="Gần sân khấu, ghế sofa, tầm nhìn tốt..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="addZone()"><i class="bi bi-check-lg"></i> Tạo Khu Vực & Hạng Vé</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Đổi Trạng Thái Ghế -->
+<div class="modal fade" id="seatModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h6 class="modal-title">Quản Lý Ghế: <strong id="modalSeatName" class="text-warning"></strong></h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="mb-3">Trạng thái hiện tại: <span id="modalSeatStatus" class="badge"></span></p>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-success" onclick="updateSeat('Trống')"><i class="bi bi-check-circle"></i> Đặt là Trống (Mở Khóa)</button>
+                    <button class="btn btn-outline-secondary" onclick="updateSeat('Khóa')"><i class="bi bi-lock"></i> Khóa Ghế Này</button>
+                    <button class="btn btn-outline-warning text-dark" onclick="updateSeat('Đã đặt')"><i class="bi bi-person-fill"></i> Đặt là Đã Đặt</button>
+                    <hr class="my-1" />
+                    <button class="btn btn-danger fw-bold" onclick="deleteSeat()"><i class="bi bi-trash"></i> Xóa Ghế Này</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm Ghế Vào Khu Vực -->
+<div class="modal fade" id="addSeatsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Thêm Ghế Vào: <strong id="addSeatsAreaName" class="text-warning"></strong></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="addSeatsAreaId" value="0" />
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Số lượng ghế muốn thêm <span class="text-danger">*</span></label>
+                    <input type="number" id="addSeatsCount" class="form-control" value="5" min="1" max="100" required />
+                    <small class="text-muted">Hệ thống sẽ đánh số tiếp nối với số ghế cao nhất hiện có trong khu vực.</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Tiền tố dãy ghế (Tùy chọn)</label>
+                    <input type="text" id="addSeatsPrefix" class="form-control" placeholder="Ví dụ: A, B, C..." maxlength="5" />
+                    <small class="text-muted">Để trống nếu muốn tự động lấy theo tiền tố hiện có của khu vực.</small>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="submitAddSeats()"><i class="bi bi-check-lg"></i> Thêm Ghế Ngay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let selectedSeatId = 0;
+        let seatModalInstance = null;
+
+        function onZoneLevelChange() {
+            const level = document.getElementById('zoneLevel').value;
+            const prefixInput = document.getElementById('zonePrefix');
+            const nameInput = document.getElementById('zoneName');
+            const ticketNameInput = document.getElementById('zoneTicketName');
+            const priceInput = document.getElementById('zonePrice');
+
+            if (level === 'VIP') {
+                prefixInput.value = 'A';
+                if (!nameInput.value || nameInput.value.startsWith('Khu ')) nameInput.value = 'Khu VIP';
+                if (!ticketNameInput.value || ['VIP', 'Couple', 'Standard', 'Early Bird'].includes(ticketNameInput.value)) ticketNameInput.value = 'VIP';
+                priceInput.value = '500000';
+            } else if (level === 'Couple') {
+                prefixInput.value = 'C';
+                if (!nameInput.value || nameInput.value.startsWith('Khu ')) nameInput.value = 'Khu Couple';
+                if (!ticketNameInput.value || ['VIP', 'Couple', 'Standard', 'Early Bird'].includes(ticketNameInput.value)) ticketNameInput.value = 'Couple';
+                priceInput.value = '400000';
+            } else if (level === 'Standard') {
+                prefixInput.value = 'B';
+                if (!nameInput.value || nameInput.value.startsWith('Khu ')) nameInput.value = 'Khu Standard';
+                if (!ticketNameInput.value || ['VIP', 'Couple', 'Standard', 'Early Bird'].includes(ticketNameInput.value)) ticketNameInput.value = 'Standard';
+                priceInput.value = '300000';
+            } else {
+                prefixInput.value = 'D';
+            }
+        }
+
+        function toggleSeatStatus(seatId, seatName, currentStatus) {
+            selectedSeatId = seatId;
+            document.getElementById('modalSeatName').textContent = seatName;
+            
+            const statusBadge = document.getElementById('modalSeatStatus');
+            statusBadge.textContent = currentStatus;
+            statusBadge.className = 'badge ' + (currentStatus === 'Đã đặt' ? 'bg-danger' : currentStatus === 'Khóa' ? 'bg-secondary' : 'bg-success');
+
+            if (!seatModalInstance) {
+                seatModalInstance = new bootstrap.Modal(document.getElementById('seatModal'));
+            }
+            seatModalInstance.show();
+        }
+
+        function updateSeat(newStatus) {
+            fetch('/Seat/UpdateSeatStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `seatId=${selectedSeatId}&status=${encodeURIComponent(newStatus)}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+
+        function addZone() {
+            const eventId = document.getElementById('modalEventId').value;
+            const name = document.getElementById('zoneName').value.trim();
+            const count = parseInt(document.getElementById('zoneSeatCount').value);
+            const desc = document.getElementById('zoneDesc').value.trim();
+            const prefix = document.getElementById('zonePrefix').value.trim();
+            const ticketName = document.getElementById('zoneTicketName').value.trim();
+            const price = parseFloat(document.getElementById('zonePrice').value) || 300000;
+
+            if (!name || isNaN(count) || count <= 0) {
+                alert('Vui lòng nhập tên khu vực và số lượng ghế hợp lệ!');
+                return;
+            }
+
+            fetch('/Seat/AddZone', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `eventId=${eventId}&tenKhuVuc=${encodeURIComponent(name)}&moTa=${encodeURIComponent(desc)}&soLuongGhe=${count}&tienToGhe=${encodeURIComponent(prefix)}&giaVe=${price}&tenHangVe=${encodeURIComponent(ticketName)}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+
+        function showAddSeatsModal(areaId, areaName) {
+            document.getElementById('addSeatsAreaId').value = areaId;
+            document.getElementById('addSeatsAreaName').textContent = areaName;
+            document.getElementById('addSeatsCount').value = 5;
+            document.getElementById('addSeatsPrefix').value = '';
+            new bootstrap.Modal(document.getElementById('addSeatsModal')).show();
+        }
+
+        function submitAddSeats() {
+            const areaId = document.getElementById('addSeatsAreaId').value;
+            const count = parseInt(document.getElementById('addSeatsCount').value);
+            const prefix = document.getElementById('addSeatsPrefix').value.trim();
+
+            if (isNaN(count) || count <= 0) {
+                alert('Vui lòng nhập số lượng ghế hợp lệ!');
+                return;
+            }
+
+            fetch('/Seat/AddSeatsToArea', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `areaId=${areaId}&count=${count}&prefix=${encodeURIComponent(prefix)}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+
+        function lockArea(areaId, areaName) {
+            if (!confirm(`Bạn có chắc muốn khóa tất cả ghế trống trong ${areaName} không?`)) return;
+            fetch('/Seat/LockArea', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${areaId}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+
+        function unlockArea(areaId, areaName) {
+            if (!confirm(`Bạn có chắc muốn mở khóa tất cả ghế đang khóa trong ${areaName} không?`)) return;
+            fetch('/Seat/UnlockArea', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${areaId}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+
+        function deleteArea(areaId, areaName) {
+            if (!confirm(`Bạn có chắc muốn xóa toàn bộ ${areaName} không? Thao tác này sẽ xóa toàn bộ ghế và hạng vé liên quan nếu chưa phát sinh vé.`)) return;
+            fetch('/Seat/DeleteArea', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${areaId}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+
+        function deleteSeat() {
+            const seatName = document.getElementById('modalSeatName').textContent;
+            if (!confirm(`Bạn có chắc muốn xóa ghế ${seatName} không?`)) return;
+            fetch('/Seat/DeleteSeat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${selectedSeatId}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            })
+            .catch(err => alert('Lỗi: ' + err));
+        }
+    </script>
+}

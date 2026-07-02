@@ -1,0 +1,137 @@
+@model EventTicket.Models.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Đăng Ký Tài Khoản";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-success text-white text-center py-3">
+                <h3 class="mb-0"><i class="bi bi-person-plus-fill"></i> Đăng Ký Tài Khoản Mới</h3>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Register" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold">
+                            <i class="bi bi-person-badge"></i> Loại tài khoản <span class="text-danger">*</span>
+                        </label>
+                        <div class="d-flex gap-4 mt-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="LoaiTaiKhoan" value="Khách hàng" id="roleKhachHang" checked />
+                                <label class="form-check-label" for="roleKhachHang">
+                                    Khách Hàng (Mua vé sự kiện)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="LoaiTaiKhoan" value="Đơn vị tổ chức" id="roleToChuc" />
+                                <label class="form-check-label" for="roleToChuc">
+                                    Đơn Vị Tổ Chức (Tạo & bán vé)
+                                </label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="LoaiTaiKhoan" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="HoTen" class="form-label font-weight-bold">
+                                <i class="bi bi-person"></i> Họ và tên <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="HoTen" class="form-control" placeholder="Nhập họ và tên..." />
+                            <span asp-validation-for="HoTen" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SoDienThoai" class="form-label font-weight-bold">
+                                <i class="bi bi-telephone"></i> Số điện thoại
+                            </label>
+                            <input asp-for="SoDienThoai" class="form-control" placeholder="Nhập số điện thoại..." />
+                            <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3" id="divTenToChuc" style="display: none;">
+                        <label asp-for="TenToChuc" class="form-label font-weight-bold">
+                            <i class="bi bi-building"></i> Tên tổ chức / Công ty <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="TenToChuc" class="form-control" placeholder="Nhập tên đơn vị tổ chức sự kiện..." />
+                        <span asp-validation-for="TenToChuc" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label font-weight-bold">
+                            <i class="bi bi-envelope"></i> Email <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Email" class="form-control" placeholder="example@domain.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TenDangNhap" class="form-label font-weight-bold">
+                            <i class="bi bi-person-circle"></i> Tên đăng nhập <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="TenDangNhap" class="form-control" placeholder="Tên viết liền không dấu..." />
+                        <span asp-validation-for="TenDangNhap" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="MatKhau" class="form-label font-weight-bold">
+                                <i class="bi bi-key"></i> Mật khẩu <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="MatKhau" class="form-control" placeholder="Tối thiểu 6 ký tự..." />
+                            <span asp-validation-for="MatKhau" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="XacNhanMatKhau" class="form-label font-weight-bold">
+                                <i class="bi bi-check2-circle"></i> Xác nhận mật khẩu <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="XacNhanMatKhau" class="form-control" placeholder="Nhập lại mật khẩu..." />
+                            <span asp-validation-for="XacNhanMatKhau" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-3">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-lg"></i> Đăng Ký Tài Khoản
+                        </button>
+                    </div>
+                </form>
+
+                <hr class="my-4" />
+
+                <div class="text-center">
+                    <p class="mb-1">Đã có tài khoản?</p>
+                    <a asp-action="Login" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Quay lại Đăng nhập
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function toggleTenToChuc() {
+            var isToChuc = document.getElementById('roleToChuc').checked;
+            var divToChuc = document.getElementById('divTenToChuc');
+            if (isToChuc) {
+                divToChuc.style.display = 'block';
+            } else {
+                divToChuc.style.display = 'none';
+            }
+        }
+
+        document.getElementById('roleKhachHang').addEventListener('change', toggleTenToChuc);
+        document.getElementById('roleToChuc').addEventListener('change', toggleTenToChuc);
+
+        // Run on page load
+        toggleTenToChuc();
+    </script>
+}

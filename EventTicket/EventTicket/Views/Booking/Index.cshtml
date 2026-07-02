@@ -1,0 +1,355 @@
+@model BookingSeatViewModel
+
+@{
+    ViewData["Title"] = "Đặt Vé Sự Kiện";
+}
+
+<style>
+    .seat-btn {
+        width: 55px;
+        height: 45px;
+        font-size: 13px;
+        font-weight: bold;
+        border-radius: 6px;
+        border: 2px solid;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .seat-btn.available {
+        background-color: #ffffff;
+        border-color: #198754;
+        color: #198754;
+        cursor: pointer;
+    }
+    .seat-btn.available:hover {
+        background-color: #e8f5e9;
+        transform: translateY(-2px);
+    }
+    .seat-btn.selected-seat {
+        background: linear-gradient(135deg, #667eea, #764ba2) !important;
+        color: white !important;
+        border-color: transparent !important;
+        transform: scale(1.1) !important;
+        box-shadow: 0 4px 10px rgba(118, 75, 162, 0.4);
+    }
+    .seat-btn.booked {
+        background-color: #dc3545;
+        border-color: #dc3545;
+        color: #ffffff;
+        cursor: not-allowed;
+        opacity: 0.8;
+    }
+    .seat-btn.locked {
+        background-color: #6c757d;
+        border-color: #6c757d;
+        color: #ffffff;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+    .area-header-gradient {
+        background: linear-gradient(135deg, #483d8b, #6a5acd);
+        color: white;
+    }
+    .stage-label {
+        max-width: 480px;
+        margin: 0 auto 36px auto;
+        padding: 12px 28px;
+        border-radius: 999px;
+        text-align: center;
+        background: #6c757d;
+        color: white;
+        font-weight: 700;
+        letter-spacing: 2px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .seat-area-card {
+        margin: 0 auto 36px auto;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+</style>
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-ticket-perforated-fill text-primary"></i> Đặt Vé Sự Kiện
+    </h1>
+    <p class="text-muted">Chọn sự kiện và click trực tiếp vào sơ đồ ghế để chọn vị trí mong muốn.</p>
+</div>
+
+<!-- Event Selector -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-body p-4">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <label for="eventSelect" class="form-label fw-bold fs-5">
+                    <i class="bi bi-calendar-event"></i> Chọn Sự Kiện <span class="text-danger">*</span>
+                </label>
+                <select id="eventSelect" class="form-select form-select-lg shadow-sm" onchange="location.href='/Booking?eventId=' + this.value">
+                    <option value="">-- Chọn sự kiện để xem sơ đồ ghế --</option>
+                    @if (Model.Events != null)
+                    {
+                        @foreach (var evt in Model.Events)
+                        {
+                            var isSelected = Model.SelectedEventId == evt.MaSuKien;
+                            <option value="@evt.MaSuKien" selected="@isSelected">
+                                @evt.TenSuKien (@evt.ThoiGianBatDau.ToString("dd/MM/yyyy"))
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+            @if (Model.SelectedEventId.HasValue && Model.SelectedEventId > 0)
+            {
+                <div class="col-md-6 d-flex justify-content-end align-items-end pt-3 pt-md-0">
+                    <div class="d-flex gap-3 bg-light p-3 rounded border">
+                        <span class="d-flex align-items-center gap-1"><i class="bi bi-square-fill text-success"></i> Trống</span>
+                        <span class="d-flex align-items-center gap-1"><i class="bi bi-square-fill text-danger"></i> Đã đặt</span>
+                        <span class="d-flex align-items-center gap-1"><i class="bi bi-square-fill text-secondary"></i> Khóa</span>
+                        <span class="d-flex align-items-center gap-1"><i class="bi bi-square-fill" style="color: #6a5acd;"></i> Đang chọn</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (!Model.SelectedEventId.HasValue || Model.SelectedEventId == 0)
+{
+    <div class="alert alert-info text-center p-5 shadow-sm border-0">
+        <i class="bi bi-arrow-up-circle fs-1 d-block mb-3 text-primary"></i>
+        <h4 class="fw-bold">Vui lòng chọn sự kiện từ danh sách phía trên</h4>
+        <p class="text-muted mb-0">Hệ thống sẽ tự động hiển thị sơ đồ ghế để bạn chọn trực tiếp vị trí ngồi lý tưởng.</p>
+    </div>
+}
+else if (Model.Areas == null || Model.Areas.Count == 0)
+{
+    <div class="alert alert-warning text-center p-5 shadow-sm border-0">
+        <i class="bi bi-exclamation-triangle fs-1 d-block mb-3 text-warning"></i>
+        <h4 class="fw-bold">Sự kiện này hiện chưa thiết lập sơ đồ ghế</h4>
+        <p class="text-muted">Vui lòng liên hệ Ban Tổ Chức hoặc quay lại chọn sự kiện khác.</p>
+    </div>
+}
+else
+{
+    <div class="row">
+        <!-- Sơ đồ các khu vực ghế -->
+        <div class="col-lg-8">
+            <!-- Sân khấu chính duy nhất cho sự kiện -->
+            <div class="stage-label">
+                <i class="bi bi-tv"></i> SÂN KHẤU / MÀN HÌNH
+            </div>
+
+            @foreach (var area in Model.Areas)
+            {
+                string levelPrefix = area.TenKhuVuc.Contains("VIP") ? "Mức 1 - " :
+                                     area.TenKhuVuc.Contains("Couple") || area.TenKhuVuc.Contains("Sofa") ? "Mức 2 - " :
+                                     area.TenKhuVuc.Contains("Standard") || area.TenKhuVuc.Contains("Thường") ? "Mức 3 - " : "Mức 4 - ";
+                bool noTicket = !area.MaHangVe.HasValue || string.IsNullOrEmpty(area.TenHangVe) || area.TenHangVe.Contains("chưa có");
+
+                <div class="card seat-area-card border-0">
+                    <div class="card-header area-header-gradient py-3 d-flex justify-content-between align-items-center px-4">
+                        <div>
+                            <h5 class="mb-0 fw-bold"><i class="bi bi-layers"></i> @levelPrefix@area.TenKhuVuc</h5>
+                            <small class="text-light opacity-75">
+                                @(string.IsNullOrEmpty(area.MoTa) ? "Khu vực ghế ngồi" : area.MoTa) | 
+                                Hạng vé: <strong>@area.TenHangVe</strong>
+                                @if (area.GiaVe.HasValue)
+                                {
+                                    <span>(@area.GiaVe.Value.ToString("N0")đ)</span>
+                                }
+                            </small>
+                        </div>
+                        <div>
+                            <span class="badge bg-success ms-1">Trống: @area.SoGheTrong</span>
+                            <span class="badge bg-danger ms-1">Đã đặt: @area.SoGheDaDat</span>
+                            <span class="badge bg-secondary ms-1">Khóa: @area.SoGheKhoa</span>
+                        </div>
+                    </div>
+                    <div class="card-body bg-light text-center p-4">
+                        @if (noTicket)
+                        {
+                            <div class="alert alert-warning mb-3 text-start shadow-sm">
+                                <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> <strong>Cảnh báo:</strong> Khu vực này chưa có hạng vé, khách hàng chưa thể đặt.
+                            </div>
+                        }
+
+                        <!-- Lưới ghế -->
+                        <div class="d-flex flex-wrap justify-content-center gap-2 p-3 bg-white rounded shadow-sm">
+                            @if (area.Seats.Count == 0)
+                            {
+                                <p class="text-muted my-2">Chưa có ghế nào trong khu vực này.</p>
+                            }
+                            else
+                            {
+                                @foreach (var seat in area.Seats)
+                                {
+                                    string btnClass = seat.TrangThaiGhe switch
+                                    {
+                                        "Đã đặt" => "booked",
+                                        "Khóa" => "locked",
+                                        _ => "available"
+                                    };
+
+                                    if (!seat.CoTheDat && seat.TrangThaiGhe == "Trống")
+                                    {
+                                        btnClass = "locked";
+                                    }
+
+                                    <button type="button"
+                                            class="seat-btn @btnClass"
+                                            data-seat-id="@seat.MaGhe"
+                                            data-seat-code="@seat.SoGhe"
+                                            data-area-name="@area.TenKhuVuc"
+                                            data-ticket-type-name="@seat.TenHangVe"
+                                            data-price="@(seat.GiaVe.HasValue ? seat.GiaVe.Value.ToString("N0") : "0")"
+                                            data-price-val="@(seat.GiaVe.HasValue ? seat.GiaVe.Value : 0)"
+                                            onclick="selectSeat(this)"
+                                            @(btnClass != "available" ? "disabled" : "")>
+                                        @seat.SoGhe
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Panel thông tin đặt vé -->
+        <div class="col-lg-4">
+            <div class="card shadow border-0 sticky-top" style="top: 20px;">
+                <div class="card-header bg-dark text-white py-3 text-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-receipt"></i> Thông Tin Đặt Vé</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div id="noSeatSelected" class="text-center py-5 text-muted">
+                        <i class="bi bi-hand-index fs-1 d-block mb-2 text-primary"></i>
+                        <p class="mb-0">Vui lòng click chọn một ghế trống trên sơ đồ để tiến hành đặt vé.</p>
+                    </div>
+
+                    <div id="bookingSummary" style="display: none;">
+                        <input type="hidden" id="selectedEventId" value="@Model.SelectedEventId" />
+                        <input type="hidden" id="selectedSeatId" value="" />
+                        <input type="hidden" id="selectedPriceVal" value="" />
+
+                        <div class="mb-3 border-bottom pb-2">
+                            <small class="text-muted d-block">Sự Kiện</small>
+                            <strong class="fs-6 text-primary">@(Model.SelectedEvent?.TenSuKien ?? "")</strong>
+                        </div>
+                        <div class="mb-3 border-bottom pb-2 d-flex justify-content-between">
+                            <div>
+                                <small class="text-muted d-block">Ghế đã chọn</small>
+                                <strong id="lblSeatCode" class="fs-4 text-success font-monospace"></strong>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block">Khu vực</small>
+                                <strong id="lblAreaName" class="fs-6"></strong>
+                            </div>
+                        </div>
+                        <div class="mb-3 border-bottom pb-2 d-flex justify-content-between">
+                            <div>
+                                <small class="text-muted d-block">Hạng vé</small>
+                                <span id="lblTicketType" class="badge bg-info text-dark fs-6"></span>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block">Giá vé</small>
+                                <strong id="lblPrice" class="fs-6"></strong>đ
+                            </div>
+                        </div>
+
+                        <div class="bg-light p-3 rounded mb-4 d-flex justify-content-between align-items-center border">
+                            <span class="fw-bold fs-5">Tổng tiền:</span>
+                            <span id="lblTotal" class="fw-bold fs-4 text-danger"></span>
+                        </div>
+
+                        <button type="button" id="btnSubmitOrder" class="btn btn-primary btn-lg w-100 py-3 fw-bold shadow-sm" onclick="submitBooking()">
+                            <i class="bi bi-credit-card"></i> Thanh Toán Mô Phỏng / Tạo Đơn Háng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function selectSeat(btn) {
+            // Remove selected class from all buttons
+            document.querySelectorAll('.seat-btn.selected-seat').forEach(b => {
+                b.classList.remove('selected-seat');
+            });
+
+            // Add selected class to clicked button
+            btn.classList.add('selected-seat');
+
+            // Get data attributes
+            const seatId = btn.getAttribute('data-seat-id');
+            const seatCode = btn.getAttribute('data-seat-code');
+            const areaName = btn.getAttribute('data-area-name');
+            const ticketTypeName = btn.getAttribute('data-ticket-type-name');
+            const priceStr = btn.getAttribute('data-price');
+            const priceVal = btn.getAttribute('data-price-val');
+
+            // Update hidden inputs
+            document.getElementById('selectedSeatId').value = seatId;
+            document.getElementById('selectedPriceVal').value = priceVal;
+
+            // Update summary UI
+            document.getElementById('lblSeatCode').textContent = seatCode;
+            document.getElementById('lblAreaName').textContent = areaName;
+            document.getElementById('lblTicketType').textContent = ticketTypeName || 'Standard';
+            document.getElementById('lblPrice').textContent = priceStr;
+            document.getElementById('lblTotal').textContent = priceStr + 'đ';
+
+            // Show summary panel
+            document.getElementById('noSeatSelected').style.display = 'none';
+            document.getElementById('bookingSummary').style.display = 'block';
+        }
+
+        function submitBooking() {
+            const eventId = document.getElementById('selectedEventId').value;
+            const seatId = document.getElementById('selectedSeatId').value;
+
+            if (!eventId || !seatId) {
+                alert('Vui lòng chọn ghế trước khi tiếp tục!');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmitOrder');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang xử lý tạo vé...';
+            btn.disabled = true;
+
+            fetch('/Booking/BookSeat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: `eventId=${eventId}&seatId=${seatId}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+
+                if (data.success) {
+                    alert(data.message || 'Đặt vé thành công. Vé QR đã được phát hành.');
+                    window.location.href = data.redirectUrl || '/Tickets/MyTickets';
+                } else {
+                    alert('Lỗi đặt vé: ' + data.message);
+                    location.reload();
+                }
+            })
+            .catch(error => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert('Có lỗi xảy ra khi kết nối tới máy chủ.');
+                console.error('Error:', error);
+            });
+        }
+    </script>
+}

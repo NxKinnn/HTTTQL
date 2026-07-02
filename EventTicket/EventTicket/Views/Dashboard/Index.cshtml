@@ -1,0 +1,328 @@
+@model DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard MIS";
+}
+
+<div class="page-header mb-4">
+    <h1 class="h2">
+        <i class="bi bi-graph-up"></i> Dashboard MIS - Báo Cáo Quản Trị Sự Kiện
+    </h1>
+</div>
+
+<!-- Key Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h6 class="text-muted mb-2">Tổng Sự Kiện</h6>
+            <h3 class="text-primary">@Model.TongSoSuKien</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h6 class="text-muted mb-2">Tổng Vé Bán</h6>
+            <h3 class="text-success">@Model.TongSoVeDaBan</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h6 class="text-muted mb-2">Tổng Doanh Thu</h6>
+            <h3 class="text-info">@Model.TongDoanhThu.ToString("N0")₫</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <h6 class="text-muted mb-2">Tỷ Lệ Tham Dự</h6>
+            <h3 class="text-warning">@Model.TyLeThamDuTrungBinh.ToString("F1")%</h3>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Report -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+            <i class="bi bi-cash-coin"></i> Báo Cáo Doanh Thu Tổng Hợp
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Mã Sự Kiện</th>
+                        <th>Tên Sự Kiện</th>
+                        <th>Số Đơn Thành Công</th>
+                        <th>Số Vé Đã Bán</th>
+                        <th>Doanh Thu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.DoanhThuTongHop != null && Model.DoanhThuTongHop.Count > 0)
+                    {
+                        @foreach (var item in Model.DoanhThuTongHop)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary">@item.MaSuKien</span></td>
+                                <td class="fw-bold">@item.TenSuKien</td>
+                                <td><span class="badge bg-info">@item.SoDonThanhCong</span></td>
+                                <td><span class="badge bg-success">@item.SoVeDaBan</span></td>
+                                <td class="fw-bold text-primary">@item.DoanhThu.ToString("N0")₫</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">Không có dữ liệu báo cáo doanh thu</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Sales Velocity Chart -->
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up-arrow"></i> Real-time Sales Velocity
+                </h5>
+                <button class="btn btn-sm btn-outline-light" onclick="refreshSalesVelocity()">
+                    <i class="bi bi-arrow-clockwise"></i> Cập Nhật
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 280px;">
+                    <canvas id="salesVelocityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conversion Rate -->
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-percent"></i> Tỷ Lệ Chuyển Đổi (Conversion Rate)
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 200px;">
+                    <canvas id="conversionRateChart"></canvas>
+                </div>
+                <div id="conversionStats" class="mt-3 p-2 bg-light rounded"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Show-up Rate -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">
+            <i class="bi bi-person-check"></i> Tỷ Lệ Tham Dự (Show-up Rate)
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-5">
+                <div class="chart-container" style="height: 220px;">
+                    <canvas id="showUpRateChart"></canvas>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div id="showUpStats" class="p-3 bg-light rounded"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Show-up Rate by Event -->
+@if (Model.ShowUpRateData != null && Model.ShowUpRateData.Count > 0)
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Chi Tiết Show-up Rate Theo Sự Kiện</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Sự Kiện</th>
+                            <th>Vé Bán</th>
+                            <th>Vé Sử Dụng</th>
+                            <th>Tỷ Lệ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.ShowUpRateData)
+                        {
+                            var rate = item.TyLeThamDuPhanTram ?? 0;
+                            <tr>
+                                <td class="fw-bold">@item.TenSuKien</td>
+                                <td>@item.SoVeDaBan</td>
+                                <td><span class="badge bg-success">@item.SoVeDaSuDung</span></td>
+                                <td style="width: 30%;">
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 16px;">
+                                            <div class="progress-bar bg-info" role="progressbar" style="width: @rate%">
+                                                @rate.ToString("F1")%
+                                            </div>
+                                        </div>
+                                        <span>@rate.ToString("F1")%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        let salesVelocityChart = null;
+        let conversionRateChart = null;
+        let showUpRateChart = null;
+
+        function initCharts() {
+            loadSalesVelocity();
+            loadConversionRate();
+            loadShowUpRate();
+        }
+
+        function loadSalesVelocity() {
+            fetch('/Dashboard/GetSalesVelocity')
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('salesVelocityChart').getContext('2d');
+
+                    if (salesVelocityChart) {
+                        salesVelocityChart.destroy();
+                    }
+
+                    salesVelocityChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: data.labels || [],
+                            datasets: [{
+                                label: 'Số Vé Bán Ra',
+                                data: data.values || [],
+                                borderColor: '#667eea',
+                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: true
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function loadConversionRate() {
+            fetch('/Dashboard/GetConversionRate')
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('conversionRateChart').getContext('2d');
+
+                    if (conversionRateChart) {
+                        conversionRateChart.destroy();
+                    }
+
+                    conversionRateChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Khách Mua Vé', 'Chưa Mua'],
+                            datasets: [{
+                                data: [data.buyers || 0, data.notConverted || 0],
+                                backgroundColor: ['#667eea', '#e9ecef']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false
+                        }
+                    });
+
+                    document.getElementById('conversionStats').innerHTML = `
+                        <div class="row text-center">
+                            <div class="col-4"><strong>Quan Tâm:</strong><br><span class="badge bg-secondary fs-6">${data.interested}</span></div>
+                            <div class="col-4"><strong>Mua Vé:</strong><br><span class="badge bg-primary fs-6">${data.buyers}</span></div>
+                            <div class="col-4"><strong>Tỷ Lệ:</strong><br><span class="badge bg-success fs-6">${data.rate}%</span></div>
+                        </div>
+                    `;
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function loadShowUpRate() {
+            fetch('/Dashboard/GetShowUpRate')
+                .then(response => response.json())
+                .then(data => {
+                    const ctx = document.getElementById('showUpRateChart').getContext('2d');
+
+                    if (showUpRateChart) {
+                        showUpRateChart.destroy();
+                    }
+
+                    showUpRateChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Đã Tham Dự', 'Chưa Tham Dự'],
+                            datasets: [{
+                                data: [data.usedTickets || 0, data.noShowTickets || 0],
+                                backgroundColor: ['#28a745', '#ffc107']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false
+                        }
+                    });
+
+                    document.getElementById('showUpStats').innerHTML = `
+                        <h6 class="fw-bold">Thống Kê Show-up Rate</h6>
+                        <p class="mb-1"><strong>Tổng Vé Bán:</strong> ${data.totalTickets}</p>
+                        <p class="mb-1"><strong>Vé Đã Kiểm Soát Vào Cửa:</strong> <span class="badge bg-success">${data.usedTickets}</span></p>
+                        <p class="mb-2"><strong>Tỷ Lệ Tham Dự Thực Tế:</strong> <span class="badge bg-info fs-6">${data.rate}%</span></p>
+                        <hr class="my-2">
+                        <small class="text-muted">Show-up Rate là tỷ lệ khách đã mua vé thực tế có đến tham dự và quét QR tại cửa sự kiện.</small>
+                    `;
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function refreshSalesVelocity() {
+            loadSalesVelocity();
+        }
+
+        // Auto-refresh every 15 seconds
+        setInterval(initCharts, 15000);
+
+        // Initialize on load
+        window.addEventListener('load', initCharts);
+    </script>
+}
